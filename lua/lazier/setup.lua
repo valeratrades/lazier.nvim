@@ -77,6 +77,17 @@ local function setup_lazier(module, opts)
     end
 
     local rtps = find_rtps()
+    local function add_to_rtp(dir) -- where lazy's own add_to_rtp puts it: right after lazy.nvim, ahead of $VIMRUNTIME, whose same-named autoload/ftplugin files plugins mean to shadow
+        local rtp = vim.opt.rtp:get()
+        for i, path in ipairs(rtp) do
+            if path == rtps.lazy then
+                table.insert(rtp, i + 1, dir)
+                vim.opt.rtp = rtp
+                return
+            end
+        end
+        error("lazy.nvim is prepended to rtp above")
+    end
 
     -- local reset_rtp = false
     -- if opts.performance then
@@ -160,12 +171,12 @@ local function setup_lazier(module, opts)
         local loadplugins = vim.o.loadplugins
         vim.o.loadplugins = false
         if cache.color_rtp then
-            vim.opt.rtp:append(cache.color_rtp)
+            add_to_rtp(cache.color_rtp)
             vim.cmd.colorscheme(cache.colorscheme)
         end
         if cache.non_lazy_plugins then
             for _, plugin in ipairs(cache.non_lazy_plugins) do
-                vim.opt.rtp:append(plugin.rtp)
+                add_to_rtp(plugin.rtp)
             end
             for _, plugin in ipairs(cache.non_lazy_plugins) do
                 if not plugin.dep then
